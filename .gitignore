@@ -1,0 +1,8 @@
+bots.json
+__pycache__/
+*.pyc
+ssh_hits.jsonl
+ssh_hits.txt
+*.pcap
+mail_out/
+*.eml

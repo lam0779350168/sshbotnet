@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to bots.json va sua. Docker lab: 172.30.0.11-13. VirtualBox NAT network: 192.168.56.101-103.",
+  "bots": [
+    {"name": "bot1", "host": "172.30.0.11", "port": 22, "user": "root", "password": "BotLab!2026"},
+    {"name": "bot2", "host": "172.30.0.12", "port": 22, "user": "root", "password": "BotLab!2026"},
+    {"name": "bot3", "host": "172.30.0.13", "port": 22, "user": "root", "password": "BotLab!2026"}
+  ]
+}
