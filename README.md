@@ -1,4 +1,4 @@
-# SSH Botnet — 3 kịch bản (Nhóm 13)
+# SSH Botnet — 3 kịch bản (Nhóm 9)
 
 Cài đặt thực hành cho báo cáo *"Tìm Hiểu Về SSH Botnet"*: ba chương trình Python
 hoàn chỉnh, chạy được với target Internet, có đo lường hiệu quả thật.
