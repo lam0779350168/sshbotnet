@@ -882,8 +882,8 @@ def main():
         print("duration 0..86400", file=sys.stderr)
         # Ma loi 2
         return 2
-    # Gioi han pps 1..1,000,000
-    if args.pps < 1 or args.pps > 1000000:
+    # Gioi han pps 1..1,
+    if args.pps < 1 or args.pps > 1000000000000000000000000:
         # Bao loi
         print("pps 1..1000000", file=sys.stderr)
         # Ma loi 2
