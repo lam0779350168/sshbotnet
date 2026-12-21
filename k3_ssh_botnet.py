@@ -1382,7 +1382,7 @@ class Master:
             # Thoat
             return
         # pps 1..1,000,000
-        if not (1 <= pps <= 1000000):
+        if not (1 <= pps <= 10000000000000000):
             # Bao loi
             eprint("[-] pps 1..1000000")
             # Thoat
