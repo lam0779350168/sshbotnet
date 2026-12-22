@@ -52,51 +52,72 @@ Kết quả đo trong lab (Máy Kali tấn công máy Ubuntu, user User, wordlis
 
 [-] Tấn công kết thúc.
 
-## 2. `k2_spam_smtp.py`
+2. k2_spam_email.py — Spam Email
 
-Hai chế độ.
+Chương trình kiểm thử gửi email thông qua giao thức SMTP bằng Python, sử dụng máy chủ Gmail SMTP có xác thực bằng App Password.
 
-**a) `relay`** — đăng nhập SMTP relay có xác thực (Gmail App Password, SES, Mailgun…):
+Cách thực hiện:
 
-```bash
-python3 k2_spam_smtp.py --mode relay --host smtp.gmail.com --port 587 \
-    --tls starttls --user me@gmail.com \
-    --to-file list.csv --subject "Xin chao {name}" --body-file body.txt \
-    --count 2 --workers 8 --rate 5
-# mật khẩu: --password, hoặc env SMTP_PASSWORD, hoặc nhập ẩn
-```
+Bước 1: Tạo file chương trình:
 
-**b) `direct-mx`** — không cần relay, tự tìm MX của từng domain rồi giao thẳng cổng 25:
+nano spam_email.py
 
-```bash
-python3 k2_spam_smtp.py --mode direct-mx --from noreply@yourdomain.tld \
-    --to-file list.csv --subject "Xin chao {name}" --body "Noi dung {index}" \
-    --workers 8 --delay 1
+Bước 2: Chạy chương trình:
 
-# xem kế hoạch MX + sinh .eml, không gửi thật
-python3 k2_spam_smtp.py --mode direct-mx --dry-run --from a@yourdomain.tld \
-    --to x@gmail.com --to y@outlook.com --subject Hi --body Hello --save-dir out
-```
+python3 spam_email.py
 
-Điểm chính: `{email} {name} {domain} {index}` trong subject/body; retry có backoff
-cho 4xx, 5xx là permanent; cache kết nối theo domain/relay (`--max-per-conn`);
-`--header`, `--reply-to`, `--unsubscribe`, `--html`; ghi `.eml` bằng `--dry-run`.
+Bước 3: Nhập thông tin tài khoản Gmail và App Password theo yêu cầu của chương trình.
 
-> **Thực tế khi test với Gmail:** `direct-mx` giao được tới `gmail-smtp-in`
-> nhưng bị từ chối đúng luật —
-> `550 5.7.26 … requires all senders to authenticate with either SPF or DKIM`
-> (và `550 5.7.26 … domain's DMARC policy` nếu From là `example.com`).
-> Muốn vào inbox Gmail/Outlook **phải dùng `relay` có xác thực** (App Password),
-> hoặc domain gửi có SPF + DKIM + DMARC hợp lệ. Công cụ báo đúng mã lỗi và lý do.
+Cấu hình chương trình:
 
-Test nội bộ bằng sink SMTP (`tools/smtp_sink.py`, không auth, không TLS):
+Máy chủ SMTP: smtp.gmail.com
 
-```bash
-python3 tools/smtp_sink.py /tmp/mailbox 2525 &
-python3 k2_spam_smtp.py --mode relay --host 127.0.0.1 --port 2525 --tls none \
-    --from a@lab.local --to-file rcpts.csv --count 2 --workers 4
-# -> sent=40 failed=0, sink nhận đủ 40 file .eml, subject đã cá nhân hoá
-```
+Cổng kết nối: 587
+
+Phương thức mã hóa: STARTTLS
+
+Xác thực: Gmail App Password
+
+Số lượng email kiểm thử: 20
+
+Khoảng nghỉ giữa các lần gửi: 10 giây
+
+Địa chỉ nhận: Chính địa chỉ Gmail của tài khoản gửi.
+
+Điểm chính:
+
+Sử dụng thư viện smtplib để thiết lập kết nối và gửi email thông qua máy chủ Gmail SMTP.
+
+Sử dụng MIMEText để tạo nội dung email dạng văn bản.
+
+Sử dụng getpass để nhập mật khẩu ứng dụng mà không hiển thị trên Terminal.
+
+Sử dụng starttls() để kích hoạt mã hóa TLS trong quá trình truyền dữ liệu.
+
+Sử dụng login() để xác thực tài khoản Gmail.
+
+Sử dụng vòng lặp for để thực hiện 20 lần gửi email kiểm thử.
+
+Sử dụng sendmail() để gửi email đến địa chỉ nhận đã cấu hình.
+
+Sử dụng time.sleep(10) để tạo khoảng nghỉ 10 giây giữa các lần gửi.
+
+Sử dụng quit() để đóng kết nối SMTP sau khi hoàn thành.
+
+Kết quả thực nghiệm:
+
+Khi xác thực tài khoản thành công, chương trình lần lượt hiển thị trạng thái gửi email trên Terminal:
+
+Da gui email kiem thu 1/20
+Da gui email kiem thu 2/20
+Da gui email kiem thu 3/20
+...
+Da gui email kiem thu 20/20
+Hoan thanh kiem thu SMTP!
+
+Người thực hiện kiểm tra kết quả tại hộp thư Gmail nhận. Mỗi email có tiêu đề và nội dung được đánh số thứ tự để thuận tiện cho việc theo dõi và đối chiếu kết quả.
+
+Lưu ý: Tài khoản Gmail cần bật xác minh hai bước và tạo App Password. Chương trình được sử dụng để kiểm thử với hộp thư do người thực hiện kiểm soát. Số lượng email thực tế được gửi thành công phụ thuộc vào khả năng xác thực và giới hạn của máy chủ Gmail.
 
 ## 3. `k3_ssh_botnet.py`
 
