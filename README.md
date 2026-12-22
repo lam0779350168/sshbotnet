@@ -52,7 +52,7 @@ Kết quả đo trong lab (Máy Kali tấn công máy Ubuntu, user User, wordlis
 
 [-] Tấn công kết thúc.
 
-2. k2_spam_email.py — Spam Email
+## 2. k2_spam_email.py — Spam Email
 
 Chương trình kiểm thử gửi email thông qua giao thức SMTP bằng Python, sử dụng máy chủ Gmail SMTP có xác thực bằng App Password.
 
