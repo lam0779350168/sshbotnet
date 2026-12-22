@@ -143,6 +143,110 @@ Kiến trúc:
 - Đa mục tiêu: bot thứ *i* nhận target thứ *i* (round-robin).
 - `source`: `own` = IP thật của bot, `rand` = random mỗi gói (spoof), hoặc một IP cụ thể.
 
+### Cấu trúc modul của `k3_ssh_botnet.py`
+
+```text
+k3_ssh_botnet.py
+│
+├── 1. MASTER (chạy trên máy operator)
+│   │
+│   ├── CLI / Entry
+│   │   ├── build_parser()              # argparse: --bots, --run, --monitor, --engine, --flood
+│   │   ├── load_bots()                 # đọc bots.json → list[Bot]
+│   │   └── main()                      # load bots, test SSH, chạy --run hoặc REPL
+│   │
+│   ├── Master (class điều phối)
+│   │   ├── dispatch
+│   │   │   ├── _pick()                 # lọc bot theo tên
+│   │   │   ├── broadcast()             # gửi cùng lệnh cho nhiều bot
+│   │   │   └── broadcast_map()         # gửi mỗi bot 1 lệnh riêng
+│   │   │
+│   │   ├── commands (REPL)
+│   │   │   ├── cmd_list                # trạng thái kết nối
+│   │   │   ├── cmd_ping                # SSH + info máy
+│   │   │   ├── cmd_sysinfo             # CPU/RAM/load
+│   │   │   ├── cmd_exec                # lệnh shell tùy ý
+│   │   │   ├── cmd_deploy              # đẩy agent + engine C
+│   │   │   ├── cmd_attack              # ra lệnh flood
+│   │   │   ├── cmd_status              # đọc status JSON
+│   │   │   ├── cmd_stop                # kill agent/hping3
+│   │   │   └── cmd_help                # in danh sách lệnh
+│   │   │
+│   │   ├── helpers
+│   │   │   ├── deploy_cmd()            # sinh chuỗi shell deploy (base64 + cc)
+│   │   │   ├── _monitor()              # tổng hợp pps mỗi giây
+│   │   │   ├── _print()                # in kết quả broadcast
+│   │   │   ├── run_command()           # parse 1 dòng REPL → dispatch
+│   │   │   └── close()                 # đóng tất cả bot
+│   │   │
+│   │   └── utils cấp module
+│   │       ├── eprint()                # in stderr
+│   │       ├── split_output()          # cắt text sau marker
+│   │       └── parse_status()          # parse JSON sau @@STATUS@@
+│   │
+│   └── Bot (class đại diện 1 bot)
+│       ├── config: name, host, port, user, password, keyfile, sudo, timeout
+│       ├── state: client, q (queue), last_error, thread
+│       ├── _connect()                  # tạo SSHClient + keepalive
+│       ├── _alive() / _drop()          # kiểm tra / đóng kết nối
+│       ├── exec()                      # chạy lệnh SSH, retry 1 lần
+│       ├── _loop()                     # thread nền đọc queue
+│       ├── submit()                    # đẩy lệnh vào queue → Future
+│       ├── close()                     # dừng thread + đóng SSH
+│       └── state()                     # trả "up" / "down" / "error"
+│
+├── 2. AGENT (nhúng trong AGENT_SRC, chạy trên bot)
+│   │
+│   ├── CLI
+│   │   └── main()                      # parse args, validate, signal, chọn engine
+│   │
+│   ├── Status (class ghi status JSON)
+│   │   ├── __init__()                  # data + Lock, ghi ngay
+│   │   ├── update()                    # cập nhật field + ghi
+│   │   └── write()                     # ghi .tmp rồi os.replace (atomic)
+│   │
+│   ├── engine selector
+│   │   └── pick_engine()               # auto: c → hping3 → python
+│   │
+│   ├── engine runners
+│   │   ├── run_c()                     # gọi binary .k3_syn
+│   │   ├── run_hping3()                # hping3 -S -p -d -i u...
+│   │   └── run_python()                # raw socket + IP_HDRINCL
+│   │
+│   ├── packet builder (engine python)
+│   │   ├── csum()                      # checksum 16-bit
+│   │   ├── rand_src_bytes()            # IP nguồn ngẫu nhiên
+│   │   └── build_syn()                 # dựng gói IPv4 + TCP SYN
+│   │
+│   └── signal
+│       └── _stop()                     # SIGTERM/SIGINT → _running = False
+│
+└── 3. ENGINE C (nhúng trong C_SRC, biên dịch bằng cc -O3 trên bot)
+    │
+    ├── main()                          # parse argv, raw socket, vòng lặp gửi
+    ├── on_sig()                        # signal handler, g_run = 0
+    ├── xr()                            # xorshift32 PRNG
+    ├── now_s()                         # clock_gettime MONOTONIC
+    ├── sum16() / fold()                # checksum IP/TCP
+    ├── rand_src()                      # sinh IP nguồn ngẫu nhiên
+    └── write_status()                  # ghi JSON atomic (.tmp + rename)
+```
+
+Tóm gọn luồng giữa 3 khối:
+
+```text
+Master ──SSH──▶ Bot ──deploy──▶ AGENT (Python) ──chọn──▶ Engine C / hping3 / python
+   ▲                                                        │
+   └──────────── đọc status JSON ◀── ghi status ◀───────────┘
+```
+
+| Khối | Chạy ở đâu | Nhiệm vụ |
+|---|---|---|
+| **Master** | Máy operator | Điều phối, gửi lệnh, tổng hợp |
+| **Bot** | Trong Master | 1 SSH + 1 thread, đại diện 1 máy đích |
+| **Agent** | Trên bot | Chọn engine, gửi gói, ghi status |
+| **Engine C** | Trên bot | Gửi gói tốc độ cao (raw socket) |
+
 ### Lab bằng Docker (thay VirtualBox)
 
 `tools/docker_lab.sh` dựng 3 "bot" + 1 "victim", mỗi container một IP riêng —
